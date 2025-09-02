@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lesson 5 - Part 3 (Ver 2.)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .sentence-box {
+      margin-bottom: 40px;
+    }
+    .chunk, .drop-zone {
+      display: inline-block;
+      padding: 8px 12px;
+      margin: 5px;
+      border-radius: 6px;
+      border: 2px solid #444;
+    }
+    .chunk {
+      background-color: #ffd180;
+      cursor: pointer;
+    }
+    .drop-zone {
+      background-color: #fff;
+      min-width: 150px;
+      min-height: 30px;
+      vertical-align: middle;
+    }
+    .chunk-box {
+      margin-top: 10px;
+      display: block;
+    }
+    .reset-btn, .score-btn {
+      float: right;
+      margin-left: 10px;
+      padding: 6px 12px;
+      background-color: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .reset-btn:hover, .score-btn:hover {
+      background-color: #1565c0;
+    }
+    .sentence-box > p {
+      font-size: 22px;
+    }
+  </style>
+</head>
+<body>
+<h2>Drag and Drop: Lesson 5 - Part 3 (Ver 2.)</h2>
+<div id="exercise-container"></div>
+
+<script>
+const textData = [
+  { id: 24, english: ["For dry eyes,", "try to", "blink often."], korean: ["안구 건조증에는", "노력해라", "눈을 자주 깜박이려고"] },
+  { id: 25, english: ["For text neck,", "move your smartphone", "up to", "your eye level."], korean: ["text neck에는", "당신의 스마트폰을 움직여라", "~까지", "당신의 눈높이"] },
+  { id: 26, english: ["You can also do", "some neck stretching exercises."], korean: ["당신은 또한 할 수 있다", "몇 가지 목 스트레칭 운동을"] },
+  { id: 27, english: ["How do you feel", "when you don’t have your smartphone with you?"], korean: ["당신은 어떤 기분이 드는가", "당신이 스마트폰을 가지고 있지 않을 때?"] },
+  { id: 28, english: ["Do you feel nervous", "when your smartphone is not around?"], korean: ["당신은 초조한 기분이 드는가", "당신의 스마트폰이 곁에 없을 때?"] },
+  { id: 29, english: ["Do you feel sad", "when you check your smartphone", "and there is no text message?"], korean: ["당신은 슬픈 기분이 드는가", "당신이 스마트폰을 확인했을 때", "그리고 아무런 문자 메시지가 없다면?"] },
+  { id: 30, english: ["If your answers are “yes,”", "you may have", "smartphone addiction."], korean: ["만약 당신의 대답이 ‘그렇다’이면", "당신은 가지고 있을지도 모른다", "스마트폰 중독을"] },
+  { id: 31, english: ["There are various things", "you can do", "to prevent this."], korean: ["여러 가지가 있다", "당신이 할 수 있는", "이것을 예방하기 위해"] },
+  { id: 32, english: ["For example,", "turn off", "your smartphone", "during meals or meetings."], korean: ["예를 들어", "꺼라", "당신의 스마트폰을", "~중에는", "식사 또는 회의"] },
+  { id: 33, english: ["You can talk to people", "instead of texting them."], korean: ["당신은 사람들과 이야기를 할 수 있다", "그들에게 문자를 보내는 대신에"] }
+];
+
+let selectedChunk = null;
+
+function createSentenceBox({ id, english, korean }) {
+  const container = document.createElement("div");
+  container.className = "sentence-box";
+  container.id = `sentence${id}`;
+
+  const title = document.createElement("p");
+  title.innerHTML = `<strong>${id}. ${english.join(" / ")}</strong>`;
+  container.appendChild(title);
+
+  english.forEach((eng, idx) => {
+    const zone = document.createElement("div");
+    zone.className = "drop-zone";
+    zone.setAttribute("data-answer", eng);
+    zone.addEventListener("click", () => {
+      if (selectedChunk && !zone.hasAttribute("locked")) {
+        zone.textContent = selectedChunk.textContent;
+        zone.setAttribute("data-dropped", selectedChunk.dataset.text);
+        zone.style.backgroundColor = "#e1f5fe";
+        selectedChunk.remove();
+        selectedChunk = null;
+      }
+    });
+    container.appendChild(zone);
+  });
+
+  const chunkBox = document.createElement("div");
+  chunkBox.className = "chunk-box";
+  shuffle([...korean]).forEach((kor, index) => {
+    const engKey = english[korean.indexOf(kor)];
+    const chunk = document.createElement("div");
+    chunk.className = "chunk";
+    chunk.dataset.text = engKey;
+    chunk.textContent = kor;
+    chunk.addEventListener("click", () => {
+      if (selectedChunk) selectedChunk.style.borderColor = "#444";
+      selectedChunk = chunk;
+      chunk.style.borderColor = "#4caf50";
+    });
+    chunkBox.appendChild(chunk);
+  });
+
+  container.appendChild(chunkBox);
+
+  const scoreBtn = document.createElement("button");
+  scoreBtn.className = "score-btn";
+  scoreBtn.textContent = "채점";
+  scoreBtn.addEventListener("click", () => {
+    container.querySelectorAll(".drop-zone").forEach(zone => {
+      const expected = zone.getAttribute("data-answer");
+      const actual = zone.getAttribute("data-dropped");
+      if (actual === expected) {
+        zone.style.borderColor = "green";
+        zone.style.backgroundColor = "#e6ffe6";
+        zone.setAttribute("locked", "true");
+      } else if (actual) {
+        zone.style.borderColor = "red";
+        zone.style.backgroundColor = "#ffe6e6";
+        const wrongText = zone.textContent;
+        const newChunk = document.createElement("div");
+        newChunk.className = "chunk";
+        newChunk.dataset.text = actual;
+        newChunk.textContent = wrongText;
+        newChunk.addEventListener("click", () => {
+          if (selectedChunk) selectedChunk.style.borderColor = "#444";
+          selectedChunk = newChunk;
+          newChunk.style.borderColor = "#4caf50";
+        });
+        chunkBox.appendChild(newChunk);
+        zone.textContent = "";
+        zone.removeAttribute("data-dropped");
+      } else {
+        zone.style.borderColor = "red";
+        zone.style.backgroundColor = "#ffe6e6";
+      }
+    });
+  });
+  container.appendChild(scoreBtn);
+
+  const resetBtn = document.createElement("button");
+  resetBtn.className = "reset-btn";
+  resetBtn.textContent = "초기화";
+  resetBtn.addEventListener("click", () => {
+    container.querySelectorAll(".drop-zone").forEach(zone => {
+      zone.textContent = "";
+      zone.removeAttribute("data-dropped");
+      zone.removeAttribute("locked");
+      zone.style.backgroundColor = "#ffffff";
+      zone.style.borderColor = "#444";
+    });
+    chunkBox.innerHTML = "";
+    shuffle([...korean]).forEach(kor => {
+      const engKey = english[korean.indexOf(kor)];
+      const chunk = document.createElement("div");
+      chunk.className = "chunk";
+      chunk.dataset.text = engKey;
+      chunk.textContent = kor;
+      chunk.addEventListener("click", () => {
+        if (selectedChunk) selectedChunk.style.borderColor = "#444";
+        selectedChunk = chunk;
+        chunk.style.borderColor = "#4caf50";
+      });
+      chunkBox.appendChild(chunk);
+    });
+  });
+  container.appendChild(resetBtn);
+
+  document.getElementById("exercise-container").appendChild(container);
+}
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+textData.forEach(createSentenceBox);
+</script>
+</body>
+</html>
